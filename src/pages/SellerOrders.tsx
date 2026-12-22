@@ -26,6 +26,7 @@ export function SellerOrders() {
   const navigate = useNavigate();
   const [orders, setOrders] = useState<SellerOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isUpdating, setIsUpdating] = useState<string | null>(null);
 
   useEffect(() => {
     const loadOrders = async () => {
@@ -44,6 +45,25 @@ export function SellerOrders() {
 
     void loadOrders();
   }, []);
+
+  const updateStatus = async (orderId: string, status: SellerOrder['status']) => {
+    try {
+      setIsUpdating(orderId);
+      const res = await apiClient.put(`/api/seller/orders/${orderId}/status`, { status });
+      const updated = res.data.order;
+      setOrders((prev) => prev.map((order) => (order.id === updated.id ? updated : order)));
+      toast.success('Order updated', {
+        description: `Status set to ${status}.`,
+      });
+    } catch (error: any) {
+      console.error('Failed to update order status', error);
+      toast.error('Could not update order', {
+        description: error.response?.data?.message || error.message,
+      });
+    } finally {
+      setIsUpdating(null);
+    }
+  };
 
   const getStatusIcon = (status: SellerOrder['status']) => {
     switch (status) {
@@ -87,7 +107,7 @@ export function SellerOrders() {
             <Package className="mx-auto mb-4 h-20 w-20 text-gray-300" />
             <h2 className="mb-2 text-2xl font-bold">No Seller Orders Yet</h2>
             <p className="mb-6 text-gray-600">Once customers buy your products, their orders will show up here.</p>
-            <Button onClick={() => navigate('/seller/dashboard')} className="bg-orange-600 hover:bg-orange-700">
+            <Button onClick={() => navigate('/seller/dashboard')} variant="primaryBlack">
               Go to Dashboard
             </Button>
           </Card>
@@ -113,6 +133,48 @@ export function SellerOrders() {
                     </p>
                     <p className="mt-1 text-2xl font-bold text-orange-700">₹{order.total.toLocaleString('en-IN')}</p>
                   </div>
+                </div>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  {order.status === 'pending' && (
+                    <Button
+                      type="button"
+                      variant="primaryBlack"
+                      disabled={isUpdating === order.id}
+                      onClick={() => updateStatus(order.id, 'processing')}
+                    >
+                      Approve Order
+                    </Button>
+                  )}
+                  {order.status === 'processing' && (
+                    <Button
+                      type="button"
+                      variant="primaryBlack"
+                      disabled={isUpdating === order.id}
+                      onClick={() => updateStatus(order.id, 'shipped')}
+                    >
+                      Mark as Shipped
+                    </Button>
+                  )}
+                  {order.status === 'shipped' && (
+                    <Button
+                      type="button"
+                      variant="primaryBlack"
+                      disabled={isUpdating === order.id}
+                      onClick={() => updateStatus(order.id, 'delivered')}
+                    >
+                      Mark as Delivered
+                    </Button>
+                  )}
+                  {order.status !== 'cancelled' && order.status !== 'delivered' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isUpdating === order.id}
+                      onClick={() => updateStatus(order.id, 'cancelled')}
+                    >
+                      Cancel Order
+                    </Button>
+                  )}
                 </div>
 
                 <div className="space-y-3">

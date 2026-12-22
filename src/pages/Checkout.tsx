@@ -7,7 +7,9 @@ import { Card } from '@/app/components/ui/card';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/contexts/AuthContext';
 import apiClient from '@/services/apiClient';
+import { decreaseLocalStock, seedStockOverrides } from '@/services/stockOverrides';
 import { toast } from 'sonner';
+import type { MarketplaceProduct } from '@/services/marketplaceProducts';
 
 const LOCAL_ORDERS_KEY = 'kinara_local_orders';
 
@@ -69,9 +71,12 @@ export function Checkout() {
       buyerName: `${formData.firstName} ${formData.lastName}`.trim(),
       buyerEmail: formData.email,
       items: cartItems.map((item) => ({
+        productId: item.product.id,
         productTitle: item.product.name,
         quantity: item.quantity,
         price: item.product.price,
+        sellerId: (item.product as MarketplaceProduct).sellerId,
+        source: (item.product as MarketplaceProduct).source || 'catalog',
       })),
       total: finalTotal,
       shippingAddress: {
@@ -83,8 +88,24 @@ export function Checkout() {
       },
     };
 
+    seedStockOverrides(
+      cartItems.map((item) => ({
+        id: item.product.id,
+        stock: Number(item.product.stock || 0),
+        source: ((item.product as MarketplaceProduct).source || 'catalog') as 'catalog' | 'seller',
+      }))
+    );
+
     try {
       await apiClient.post('/api/orders', payload);
+      decreaseLocalStock(
+        payload.items.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          source: item.source,
+        })),
+        { includeSellerProducts: false }
+      );
       toast.success('Order placed successfully!', {
         description: 'Your order has been confirmed. You will receive a confirmation email shortly.',
       });
@@ -104,6 +125,14 @@ export function Checkout() {
       try {
         const existing = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) || '[]');
         localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify([fallbackOrder, ...existing]));
+        decreaseLocalStock(
+          payload.items.map((item) => ({
+            productId: item.productId,
+            quantity: item.quantity,
+            source: item.source,
+          })),
+          { includeSellerProducts: true }
+        );
         setFormError('');
 
         toast.success('Order placed in demo mode!', {

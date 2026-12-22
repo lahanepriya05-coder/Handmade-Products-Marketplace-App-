@@ -1,5 +1,5 @@
 import { ChangeEvent, FormEvent, ReactNode, useEffect, useState } from 'react';
-import { Package, IndianRupee, Boxes, Store, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Package, IndianRupee, Boxes, Store, Loader2, Pencil, Trash2, Clock } from 'lucide-react';
 import { Card } from '@/app/components/ui/card';
 import { Button } from '@/app/components/ui/button';
 import { Input } from '@/app/components/ui/input';
@@ -19,6 +19,20 @@ interface SellerProduct {
   status: string;
 }
 
+interface SellerOrder {
+  id: string;
+  buyerName: string;
+  buyerEmail: string;
+  items: Array<{
+    productTitle: string;
+    quantity: number;
+    price: number;
+  }>;
+  total: number;
+  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  createdAt: string;
+}
+
 interface DashboardData {
   seller: {
     name: string;
@@ -30,9 +44,11 @@ interface DashboardData {
     activeProducts: number;
     totalInventory: number;
     totalOrders: number;
+    pendingOrders: number;
     totalRevenue: number;
   };
   products: SellerProduct[];
+  recentOrders: SellerOrder[];
 }
 
 const initialForm = {
@@ -53,6 +69,7 @@ export function SellerDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [isApproving, setIsApproving] = useState<string | null>(null);
 
   const loadDashboard = async () => {
     try {
@@ -161,13 +178,36 @@ export function SellerDashboard() {
     }
   };
 
+  const handleApprove = async (orderId: string) => {
+    const confirmed = window.confirm('Approve this order and mark it as processing?');
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setIsApproving(orderId);
+      await apiClient.put(`/api/seller/orders/${orderId}/status`, { status: 'processing' });
+      toast.success('Order approved');
+      await loadDashboard();
+    } catch (error: any) {
+      console.error('Failed to approve order', error);
+      toast.error('Could not approve order', {
+        description: error.response?.data?.message || error.message,
+      });
+    } finally {
+      setIsApproving(null);
+    }
+  };
+
   const stats = dashboard?.stats ?? {
     totalProducts: 0,
     activeProducts: 0,
     totalInventory: 0,
     totalOrders: 0,
+    pendingOrders: 0,
     totalRevenue: 0,
   };
+  const pendingOrders = (dashboard?.recentOrders || []).filter((order) => order.status === 'pending');
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-white to-orange-100 px-4 py-10">
@@ -198,12 +238,60 @@ export function SellerDashboard() {
           </div>
         ) : (
           <>
-            <section className="grid gap-4 md:grid-cols-4">
+            <section className="grid gap-4 md:grid-cols-5">
               <StatCard label="Products" value={stats.totalProducts} icon={<Package className="h-5 w-5" />} />
               <StatCard label="Active Listings" value={stats.activeProducts} icon={<Store className="h-5 w-5" />} />
               <StatCard label="Inventory Units" value={stats.totalInventory} icon={<Boxes className="h-5 w-5" />} />
+              <StatCard label="Pending Approvals" value={stats.pendingOrders} icon={<Clock className="h-5 w-5" />} />
               <StatCard label="Revenue" value={`₹${stats.totalRevenue}`} icon={<IndianRupee className="h-5 w-5" />} />
             </section>
+
+            <Card className="p-6">
+              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <h2 className="text-xl font-semibold">Pending Approvals</h2>
+                  <p className="mt-1 text-sm text-gray-600">Approve new orders as soon as they appear.</p>
+                </div>
+                <Link to="/seller/orders" className="text-sm font-medium text-orange-700 hover:text-orange-800">
+                  View all orders
+                </Link>
+              </div>
+
+              <div className="mt-5 space-y-4">
+                {pendingOrders.length ? (
+                  pendingOrders.map((order) => (
+                    <div
+                      key={order.id}
+                      className="flex flex-col gap-3 rounded-2xl border border-orange-100 bg-white px-4 py-3 md:flex-row md:items-center md:justify-between"
+                    >
+                      <div>
+                        <p className="text-sm text-gray-500">Order ID</p>
+                        <p className="font-semibold">{order.id}</p>
+                        <p className="mt-2 text-sm text-gray-600">
+                          {order.buyerName} · {order.buyerEmail}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <p className="font-semibold text-orange-700">₹{order.total.toLocaleString('en-IN')}</p>
+                        <Button
+                          type="button"
+                          variant="primaryBlack"
+                          size="sm"
+                          disabled={isApproving === order.id}
+                          onClick={() => handleApprove(order.id)}
+                        >
+                          {isApproving === order.id ? 'Approving...' : 'Approve'}
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-orange-200 bg-orange-50/40 p-6 text-center text-sm text-gray-600">
+                    No pending approvals right now. New orders will appear here.
+                  </div>
+                )}
+              </div>
+            </Card>
 
             <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
               <Card className="p-6">

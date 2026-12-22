@@ -2,9 +2,22 @@ import mongoose from "mongoose";
 
 const orderItemSchema = new mongoose.Schema(
   {
+    productId: {
+      type: String,
+      trim: true,
+    },
     productTitle: {
       type: String,
       required: true,
+      trim: true,
+    },
+    source: {
+      type: String,
+      enum: ["catalog", "seller"],
+      default: "seller",
+    },
+    sellerId: {
+      type: String,
       trim: true,
     },
     quantity: {

@@ -5,6 +5,7 @@ import { Card } from '@/app/components/ui/card';
 import { Button } from '@/app/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import apiClient from '@/services/apiClient';
+import { toast } from 'sonner';
 
 const LOCAL_ORDERS_KEY = 'kinara_local_orders';
 
@@ -29,23 +30,39 @@ export function Orders() {
   const { user } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isCancelling, setIsCancelling] = useState<string | null>(null);
+
+  const loadOrders = async (showSpinner = true) => {
+    if (showSpinner) {
+      setIsLoading(true);
+    } else {
+      setIsRefreshing(true);
+    }
+
+    const localOrders = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) || '[]').filter(
+      (order: Order) => order.status !== 'cancelled'
+    );
+
+    try {
+      const res = await apiClient.get('/api/orders/my');
+      const remoteOrders = (res.data.orders || []).filter((order: Order) => order.status !== 'cancelled');
+      setOrders([...remoteOrders, ...localOrders]);
+    } catch (error) {
+      console.error('Failed to load orders', error);
+      setOrders(localOrders);
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  };
 
   useEffect(() => {
-    const loadOrders = async () => {
-      const localOrders = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) || '[]');
-
-      try {
-        const res = await apiClient.get('/api/orders/my');
-        setOrders([...(res.data.orders || []), ...localOrders]);
-      } catch (error) {
-        console.error('Failed to load orders', error);
-        setOrders(localOrders);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    void loadOrders();
+    void loadOrders(true);
+    const intervalId = setInterval(() => {
+      void loadOrders(false);
+    }, 15000);
+    return () => clearInterval(intervalId);
   }, []);
 
   const getStatusIcon = (status: Order['status']) => {
@@ -87,6 +104,36 @@ export function Orders() {
     return colors[status];
   };
 
+  const handleCancelOrder = async (orderId: string) => {
+    const confirmed = window.confirm('Are you sure you want to cancel this order?');
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setIsCancelling(orderId);
+      if (orderId.startsWith('LOCAL-')) {
+        const localOrders = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) || '[]');
+        const nextLocalOrders = localOrders.filter((order: Order) => order.id !== orderId);
+        localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(nextLocalOrders));
+        setOrders((prev) => prev.filter((order) => order.id !== orderId));
+        toast.success('Order cancelled');
+        return;
+      }
+
+      await apiClient.put(`/api/orders/${orderId}/cancel`);
+      toast.success('Order cancelled');
+      await loadOrders(false);
+    } catch (error: any) {
+      console.error('Failed to cancel order', error);
+      toast.error('Could not cancel order', {
+        description: error.response?.data?.message || error.message,
+      });
+    } finally {
+      setIsCancelling(null);
+    }
+  };
+
   if (!user) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -115,8 +162,20 @@ export function Orders() {
         </button>
 
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">My Orders</h1>
-          <p className="text-gray-600">Welcome, {user.name}! Here are your orders.</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-3xl font-bold mb-2">My Orders</h1>
+              <p className="text-gray-600">Welcome, {user.name}! Here are your orders.</p>
+            </div>
+            <Button
+              variant="primaryBlack"
+              size="sm"
+              onClick={() => loadOrders(false)}
+              disabled={isRefreshing}
+            >
+              {isRefreshing ? 'Refreshing...' : 'Refresh'}
+            </Button>
+          </div>
         </div>
 
         {isLoading ? (
@@ -197,6 +256,15 @@ export function Orders() {
                     >
                       Track Order
                     </Button>
+                    {(order.status === 'pending' || order.status === 'processing') && (
+                      <Button
+                        variant="outline"
+                        disabled={isCancelling === order.id}
+                        onClick={() => handleCancelOrder(order.id)}
+                      >
+                        {isCancelling === order.id ? 'Cancelling...' : 'Cancel Order'}
+                      </Button>
+                    )}
                     {order.status === 'delivered' && (
                       <Button
                         variant="outline"

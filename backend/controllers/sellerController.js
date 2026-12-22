@@ -225,6 +225,50 @@ export const listSellerOrders = async (req, res) => {
   }
 };
 
+export const updateSellerOrderStatus = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const { status } = req.body;
+
+    const allowedStatuses = ["pending", "processing", "shipped", "delivered", "cancelled"];
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({ message: "Invalid status value" });
+    }
+
+    if (isDatabaseConnected()) {
+      const order = await Order.findOneAndUpdate(
+        { _id: orderId, seller: req.user.id },
+        { status },
+        { new: true }
+      );
+
+      if (!order) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+
+      return res.json({ order: normalizeOrder(order) });
+    }
+
+    const index = memoryOrders.findIndex(
+      (order) => String(order.id) === String(orderId) && String(order.seller) === String(req.user.id)
+    );
+
+    if (index === -1) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+
+    memoryOrders[index] = {
+      ...memoryOrders[index],
+      status,
+    };
+
+    return res.json({ order: normalizeOrder(memoryOrders[index]) });
+  } catch (error) {
+    console.error("update seller order status error", error);
+    return res.status(500).json({ message: "Failed to update order status" });
+  }
+};
+
 export const getSellerDashboard = async (req, res) => {
   try {
     let products = [];
@@ -248,6 +292,7 @@ export const getSellerDashboard = async (req, res) => {
     const activeProducts = normalizedProducts.filter((product) => product.status === "active").length;
     const totalInventory = normalizedProducts.reduce((sum, product) => sum + Number(product.stock || 0), 0);
     const totalOrders = normalizedOrders.length;
+    const pendingOrders = normalizedOrders.filter((order) => order.status === "pending").length;
     const totalRevenue = normalizedOrders
       .filter((order) => order.status !== "cancelled")
       .reduce((sum, order) => sum + Number(order.total || 0), 0);
@@ -264,6 +309,7 @@ export const getSellerDashboard = async (req, res) => {
         activeProducts,
         totalInventory,
         totalOrders,
+        pendingOrders,
         totalRevenue,
       },
       products: normalizedProducts,

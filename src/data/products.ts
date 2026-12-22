@@ -12,6 +12,7 @@ export interface Product {
   };
   images: string[];
   inStock: boolean;
+  stock: number;
   rating: number;
   reviews: number;
   sizes?: string[];
@@ -33,6 +34,7 @@ export const products: Product[] = [
     },
     images: ['https://images.unsplash.com/photo-1742287721821-ddf522b3f37b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzaWxrJTIwc2FyZWUlMjB0cmFkaXRpb25hbHxlbnwxfHx8fDE3NzAxMjgzOTF8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral'],
     inStock: true,
+    stock: 4,
     rating: 4.8,
     reviews: 24,
     sizes: ['One Size'],
@@ -52,6 +54,7 @@ export const products: Product[] = [
     },
     images: ['https://images.unsplash.com/photo-1716823141581-12b24feb01ea?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxoYW5kd292ZW4lMjBrdXJ0aSUyMGV0aG5pY3xlbnwxfHx8fDE3NzAxMjgzOTJ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral'],
     inStock: true,
+    stock: 9,
     rating: 4.6,
     reviews: 18,
     sizes: ['S', 'M', 'L', 'XL'],
@@ -71,6 +74,7 @@ export const products: Product[] = [
     },
     images: ['https://images.unsplash.com/photo-1767955694884-d4bf352c23c2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHx0cmFkaXRpb25hbCUyMGxlaGVuZ2ElMjBlbWJyb2lkZXJlZHxlbnwxfHx8fDE3NzAxMjgzOTJ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral'],
     inStock: true,
+    stock: 2,
     rating: 4.9,
     reviews: 32,
     sizes: ['Custom'],
@@ -90,6 +94,7 @@ export const products: Product[] = [
     },
     images: ['https://images.unsplash.com/photo-1632754723707-15aaa034f4eb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxibG9jayUyMHByaW50JTIwZHVwYXR0YSUyMHNjYXJmfGVufDF8fHx8MTc3MDEyODM5Mnww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral'],
     inStock: true,
+    stock: 0,
     rating: 4.4,
     reviews: 12,
     sizes: ['One Size'],
@@ -109,6 +114,7 @@ export const products: Product[] = [
     },
     images: ['https://images.unsplash.com/photo-1718435112323-c826511d5252?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxoYW5kbG9vbSUyMGNvdHRvbiUyMGRyZXNzfGVufDF8fHx8MTc3MDEyODM5M3ww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral'],
     inStock: true,
+    stock: 7,
     rating: 4.5,
     reviews: 21,
     sizes: ['XS', 'S', 'M', 'L', 'XL'],
@@ -128,6 +134,7 @@ export const products: Product[] = [
     },
     images: ['https://images.unsplash.com/photo-1756483510798-c1fe4e476ecd?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxldGhuaWMlMjBqYWNrZXQlMjBlbWJyb2lkZXJlZHxlbnwxfHx8fDE3NzAxMjgzOTR8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral'],
     inStock: true,
+    stock: 3,
     rating: 4.7,
     reviews: 15,
     sizes: ['S', 'M', 'L', 'XL'],
@@ -147,6 +154,7 @@ export const products: Product[] = [
     },
     images: ['https://images.unsplash.com/photo-1627726997943-6e397135f78a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxoYW5kbWFkZSUyMHNoYXdsJTIwcGFzaG1pbmF8ZW58MXx8fHwxNzcwMTI4Mzk0fDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral'],
     inStock: true,
+    stock: 6,
     rating: 4.9,
     reviews: 28,
     sizes: ['One Size'],
@@ -166,6 +174,7 @@ export const products: Product[] = [
     },
     images: ['https://images.unsplash.com/photo-1759851684030-818f50799ce5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHx0cmFkaXRpb25hbCUyMHNhbHdhciUyMGthbWVlenxlbnwxfHx8fDE3NzAxMjgzOTR8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral'],
     inStock: true,
+    stock: 11,
     rating: 4.6,
     reviews: 19,
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
